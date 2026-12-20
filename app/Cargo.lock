@@ -2104,9 +2104,9 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "heif-oxide"
-version = "0.2.1"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "81c06c40c0d9004fece7dec3859b509d06e1ef4a45837bc2108acd5d8c797e79"
+checksum = "f7ee7bee907e6d66a1f26f9b178f06d8489ba459ed15f37abce097536a87b8a1"
 dependencies = [
  "rust_h265",
  "thiserror 2.0.20",
