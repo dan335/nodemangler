@@ -2104,9 +2104,9 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "heif-oxide"
-version = "0.1.1"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b701a7c7f05f731da7b78c4cb3da03255a17c73b6d412b37e09f62b9423c49f"
+checksum = "81c06c40c0d9004fece7dec3859b509d06e1ef4a45837bc2108acd5d8c797e79"
 dependencies = [
  "rust_h265",
  "thiserror 2.0.20",
@@ -2965,6 +2965,7 @@ dependencies = [
  "fastrand",
  "glam",
  "glow",
+ "heif-oxide",
  "image",
  "jpeg-decoder",
  "mangler_core",

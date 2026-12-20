@@ -10,6 +10,16 @@ Rewire or re-export affected graphs after those releases.
 
 ## [Unreleased]
 
+### Changed
+
+- Libraries-panel thumbnails of HEIC/HEIF photos come from the thumbnail
+  embedded in the file when it is large enough: about 15 ms instead of about
+  700 ms for a 24-megapixel iPhone photo. Files without one still go through
+  the full decode.
+- heif-oxide 0.2.1 (from 0.1.1): edited iPhone photos stored as 4:4:4 HEIC now
+  open instead of being refused, and decodes run under resource limits that
+  reject oversized or malformed files with an error.
+
 ## [1.0.15] - 2026-09-10
 
 ### Changed

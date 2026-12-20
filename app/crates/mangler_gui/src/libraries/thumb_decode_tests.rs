@@ -20,7 +20,29 @@ fn dispatch_png_uses_image_crate() {
 fn dispatch_special_formats_use_float_path() {
     assert_eq!(thumb_dispatch_kind(Path::new("a.jxl")), "float_image");
     assert_eq!(thumb_dispatch_kind(Path::new("a.psd")), "float_image");
-    assert_eq!(thumb_dispatch_kind(Path::new("a.heic")), "float_image");
+}
+
+#[test]
+fn dispatch_heif_tries_embedded_thumbnail() {
+    assert_eq!(thumb_dispatch_kind(Path::new("a.heic")), "heif_thumbnail");
+    assert_eq!(thumb_dispatch_kind(Path::new("a.HEIF")), "heif_thumbnail");
+}
+
+/// A HEIC with no embedded thumbnail falls back to the full decode (which
+/// fits the image to [`LIBRARY_THUMB_MAX`](super::LIBRARY_THUMB_MAX)).
+#[test]
+fn decode_heic_without_thumbnail_falls_back() {
+    let path = Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../mangler_core/test_data/flat_red_64.heic"
+    ));
+    let (pixels, size) = super::decode_thumb(path).expect("heic thumb");
+    let max = super::LIBRARY_THUMB_MAX as usize;
+    assert_eq!(size, [max, max], "square source, fitted");
+    assert_eq!(size[0] * size[1] * 4, pixels.len());
+    for px in pixels.chunks_exact(4) {
+        assert!(px[0] >= 250 && px[1] <= 4 && px[2] <= 4 && px[3] == 255, "{px:?}");
+    }
 }
 
 #[test]

@@ -9,8 +9,10 @@
 //! 1. Camera RAW → embedded preview JPEG via [`decode_raw_preview_rgba8`], else
 //!    reduced [`decode_raw`].
 //! 2. JPEG → `jpeg-decoder` scaled IDCT (not full-res decompress).
-//! 3. jxl / psd / heic / heif → shared [`load_image_from_path`] + premultiplied resize.
-//! 4. Everything else → `image` crate decode + `thumbnail`.
+//! 3. heic / heif → the file's embedded thumbnail via heif-oxide (312×416 on
+//!    iPhone photos, a few ms), else the full decode of step 4.
+//! 4. jxl / psd / heic / heif → shared [`load_image_from_path`] + premultiplied resize.
+//! 5. Everything else → `image` crate decode + `thumbnail`.
 
 use std::fs::File;
 use std::path::Path;
@@ -43,7 +45,8 @@ pub fn decode_thumb(path: &Path) -> Result<(Vec<u8>, [usize; 2]), ()> {
 
     match ext.as_deref() {
         Some("jpg" | "jpeg") => decode_jpeg_scaled(path),
-        Some("jxl" | "psd" | "heic" | "heif") => decode_via_float_image(path),
+        Some("heic" | "heif") => decode_heif_thumbnail(path).or_else(|()| decode_via_float_image(path)),
+        Some("jxl" | "psd") => decode_via_float_image(path),
         _ => decode_image_crate(path),
     }
 }
@@ -133,6 +136,27 @@ fn decode_jpeg_scaled(path: &Path) -> Result<(Vec<u8>, [usize; 2]), ()> {
     Ok((rgba, [w as usize, h as usize]))
 }
 
+/// HEIC/HEIF via the embedded thumbnail, when the file has one at least
+/// [`LIBRARY_THUMB_MAX`] on its longer side: ~7 ms against ~350 ms for a full
+/// 24 MP iPhone decode. `Err` (no thumbnail large enough, or any failure)
+/// sends the caller to the full decode.
+fn decode_heif_thumbnail(path: &Path) -> Result<(Vec<u8>, [usize; 2]), ()> {
+    let data = std::fs::read(path).map_err(|_| ())?;
+    let thumb = heif_oxide::decode_thumbnail(&data, LIBRARY_THUMB_MAX)
+        .map_err(|_| ())?
+        .ok_or(())?;
+    let (w, h) = (thumb.width, thumb.height);
+    let rgba = thumb.to_rgba8();
+    if w.max(h) > LIBRARY_THUMB_MAX {
+        let dyn_img = image::RgbaImage::from_raw(w, h, rgba).ok_or(())?;
+        let small = image::DynamicImage::ImageRgba8(dyn_img).thumbnail(LIBRARY_THUMB_MAX, LIBRARY_THUMB_MAX);
+        let rgba = small.to_rgba8();
+        let size = [rgba.width() as usize, rgba.height() as usize];
+        return Ok((rgba.into_raw(), size));
+    }
+    Ok((rgba, [w as usize, h as usize]))
+}
+
 fn decode_via_float_image(path: &Path) -> Result<(Vec<u8>, [usize; 2]), ()> {
     let image = load_image_from_path(path).map_err(|_| ())?;
     let thumb = image.resize_fit_premultiplied(LIBRARY_THUMB_MAX, LIBRARY_THUMB_MAX);
@@ -166,7 +190,8 @@ pub fn thumb_dispatch_kind(path: &Path) -> &'static str {
         .as_deref()
     {
         Some("jpg" | "jpeg") => "jpeg_scaled",
-        Some("jxl" | "psd" | "heic" | "heif") => "float_image",
+        Some("heic" | "heif") => "heif_thumbnail",
+        Some("jxl" | "psd") => "float_image",
         _ => "image_crate",
     }
 }
