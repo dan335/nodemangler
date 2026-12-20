@@ -1,0 +1,15 @@
+{
+  "events": {
+    "download": {
+      "label": "Clicked a download button",
+      "meaning": "A click on one of the hero download buttons, to itch.io or to the GitHub release. The site's goal.",
+      "group": "Downloads",
+      "rank": "key",
+      "sentence": "Clicked download on {dest} ({place})",
+      "props": {
+        "dest": { "label": "Where to", "values": { "itch": "itch.io", "github": "GitHub release" } },
+        "place": { "label": "Button", "values": { "hero": "top of the page" } }
+      }
+    }
+  }
+}
